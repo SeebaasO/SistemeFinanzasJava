@@ -1,0 +1,379 @@
+package com.finanzas;
+
+import java.util.Scanner;
+import java.util.List;
+
+/**
+ * Clase que gestiona la interfaz de consola para el sistema de finanzas
+ */
+public class InterfazConsola {
+    private GestorFinanzas gestor;
+    private Scanner scanner;
+    private Usuario usuarioActual;
+
+    /**
+     * Constructor de la interfaz de consola
+     */
+    public InterfazConsola(GestorFinanzas gestor) {
+        this.gestor = gestor;
+        this.scanner = new Scanner(System.in);
+        this.usuarioActual = null;
+    }
+
+    /**
+     * Inicia el programa principal
+     */
+    public void iniciar() {
+        boolean salir = false;
+        while (!salir) {
+            mostrarMenuPrincipal();
+            int opcion = obtenerOpcion();
+            
+            switch (opcion) {
+                case 1:
+                    registrarUsuario();
+                    break;
+                case 2:
+                    iniciarSesion();
+                    break;
+                case 3:
+                    salir = true;
+                    System.out.println("¡Hasta luego!");
+                    break;
+                default:
+                    System.out.println("Opción no válida. Intenta de nuevo.");
+            }
+        }
+    }
+
+    /**
+     * Muestra el menú principal
+     */
+    private void mostrarMenuPrincipal() {
+        System.out.println("\n========== SISTEMA DE FINANZAS ==========");
+        System.out.println("1. Registrar nuevo usuario");
+        System.out.println("2. Iniciar sesión");
+        System.out.println("3. Salir");
+        System.out.print("Selecciona una opción: ");
+    }
+
+    /**
+     * Registra un nuevo usuario
+     */
+    private void registrarUsuario() {
+        System.out.println("\n========== REGISTRO DE USUARIO ==========");
+        System.out.print("Nombre: ");
+        String nombre = scanner.nextLine();
+        System.out.print("Email: ");
+        String email = scanner.nextLine();
+        System.out.print("Contraseña: ");
+        String contrasena = scanner.nextLine();
+
+        Usuario usuario = gestor.crearUsuario(nombre, email, contrasena);
+        System.out.println("✓ Usuario registrado exitosamente: " + usuario.getNombre());
+    }
+
+    /**
+     * Inicia sesión con un usuario existente
+     */
+    private void iniciarSesion() {
+        System.out.println("\n========== INICIAR SESIÓN ==========");
+        System.out.print("Email: ");
+        String email = scanner.nextLine();
+
+        Usuario usuario = gestor.obtenerUsuario(email);
+        
+        if (usuario == null) {
+            System.out.println("✗ Usuario no encontrado.");
+            return;
+        }
+
+        System.out.print("Contraseña: ");
+        String contrasena = scanner.nextLine();
+
+        if (usuario.getContrasena().equals(contrasena)) {
+            this.usuarioActual = usuario;
+            System.out.println("✓ Bienvenido, " + usuario.getNombre() + "!");
+            menuUsuario();
+        } else {
+            System.out.println("✗ Contraseña incorrecta.");
+        }
+    }
+
+    /**
+     * Muestra el menú del usuario autenticado
+     */
+    private void menuUsuario() {
+        boolean salir = false;
+        while (!salir && this.usuarioActual != null) {
+            mostrarMenuUsuario();
+            int opcion = obtenerOpcion();
+
+            switch (opcion) {
+                case 1:
+                    mostrarCuentas();
+                    break;
+                case 2:
+                    crearCuenta();
+                    break;
+                case 3:
+                    ingresarGasto();
+                    break;
+                case 4:
+                    ingresarIngreso();
+                    break;
+                case 5:
+                    verTransacciones();
+                    break;
+                case 6:
+                    verReporte();
+                    break;
+                case 7:
+                    this.usuarioActual = null;
+                    salir = true;
+                    System.out.println("Sesión cerrada.");
+                    break;
+                default:
+                    System.out.println("Opción no válida. Intenta de nuevo.");
+            }
+        }
+    }
+
+    /**
+     * Muestra el menú del usuario
+     */
+    private void mostrarMenuUsuario() {
+        System.out.println("\n========== MENÚ USUARIO ==========");
+        System.out.println("1. Ver cuentas");
+        System.out.println("2. Crear nueva cuenta");
+        System.out.println("3. Ingresar gasto");
+        System.out.println("4. Ingresar ingreso");
+        System.out.println("5. Ver transacciones");
+        System.out.println("6. Ver reporte de gastos");
+        System.out.println("7. Cerrar sesión");
+        System.out.print("Selecciona una opción: ");
+    }
+
+    /**
+     * Muestra las cuentas del usuario actual
+     */
+    private void mostrarCuentas() {
+        List<Cuenta> cuentas = this.usuarioActual.getCuentas();
+        
+        if (cuentas.isEmpty()) {
+            System.out.println("\n✗ No tienes cuentas registradas.");
+            return;
+        }
+
+        System.out.println("\n========== TUS CUENTAS ==========");
+        int i = 1;
+        for (Cuenta cuenta : cuentas) {
+            System.out.println(i + ". " + cuenta.getNumero() + " (" + cuenta.getTipo() + ")");
+            System.out.println("   Saldo: $" + String.format("%.2f", cuenta.getSaldo()));
+            i++;
+        }
+        System.out.println("\nSaldo total: $" + String.format("%.2f", this.usuarioActual.obtenerSaldoTotal()));
+    }
+
+    /**
+     * Crea una nueva cuenta para el usuario actual
+     */
+    private void crearCuenta() {
+        System.out.println("\n========== CREAR NUEVA CUENTA ==========");
+        System.out.print("Número de cuenta: ");
+        String numero = scanner.nextLine();
+        System.out.print("Tipo de cuenta (Ahorros/Corriente): ");
+        String tipo = scanner.nextLine();
+        System.out.print("Saldo inicial: $");
+        double saldo = obtenerMoneda();
+
+        Cuenta cuenta = gestor.crearCuenta(this.usuarioActual, numero, tipo, saldo);
+        System.out.println("✓ Cuenta creada exitosamente: " + cuenta.getNumero());
+    }
+
+    /**
+     * Ingresa un gasto (egreso) en una cuenta
+     */
+    private void ingresarGasto() {
+        Cuenta cuenta = seleccionarCuenta();
+        if (cuenta == null) return;
+
+        System.out.println("\n========== INGRESAR GASTO ==========");
+        System.out.print("Descripción del gasto: ");
+        String descripcion = scanner.nextLine();
+
+        System.out.print("Monto: $");
+        double monto = obtenerMoneda();
+
+        mostrarCategoriasDisponibles();
+        Categoria categoria = seleccionarCategoria();
+        if (categoria == null) return;
+
+        try {
+            Transaccion transaccion = gestor.registrarTransaccion(
+                    cuenta,
+                    descripcion,
+                    monto,
+                    Transaccion.TipoTransaccion.EGRESO,
+                    categoria
+            );
+            System.out.println("\n✓ Gasto registrado exitosamente");
+            System.out.println("Nuevo saldo: $" + String.format("%.2f", cuenta.obtenerBalance()));
+        } catch (IllegalArgumentException e) {
+            System.out.println("\n✗ Error: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Ingresa un ingreso en una cuenta
+     */
+    private void ingresarIngreso() {
+        Cuenta cuenta = seleccionarCuenta();
+        if (cuenta == null) return;
+
+        System.out.println("\n========== INGRESAR INGRESO ==========");
+        System.out.print("Descripción del ingreso: ");
+        String descripcion = scanner.nextLine();
+
+        System.out.print("Monto: $");
+        double monto = obtenerMoneda();
+
+        mostrarCategoriasDisponibles();
+        Categoria categoria = seleccionarCategoria();
+        if (categoria == null) return;
+
+        Transaccion transaccion = gestor.registrarTransaccion(
+                cuenta,
+                descripcion,
+                monto,
+                Transaccion.TipoTransaccion.INGRESO,
+                categoria
+        );
+        System.out.println("\n✓ Ingreso registrado exitosamente");
+        System.out.println("Nuevo saldo: $" + String.format("%.2f", cuenta.obtenerBalance()));
+    }
+
+    /**
+     * Permite al usuario seleccionar una de sus cuentas
+     */
+    private Cuenta seleccionarCuenta() {
+        List<Cuenta> cuentas = this.usuarioActual.getCuentas();
+        
+        if (cuentas.isEmpty()) {
+            System.out.println("\n✗ No tienes cuentas registradas. Crea una primero.");
+            return null;
+        }
+
+        System.out.println("\n========== SELECCIONA UNA CUENTA ==========");
+        int i = 1;
+        for (Cuenta cuenta : cuentas) {
+            System.out.println(i + ". " + cuenta.getNumero() + " - Saldo: $" + 
+                             String.format("%.2f", cuenta.getSaldo()));
+            i++;
+        }
+
+        System.out.print("Opción (número): ");
+        int opcion = obtenerOpcion() - 1;
+
+        if (opcion >= 0 && opcion < cuentas.size()) {
+            return cuentas.get(opcion);
+        } else {
+            System.out.println("✗ Opción no válida.");
+            return null;
+        }
+    }
+
+    /**
+     * Muestra las categorías disponibles
+     */
+    private void mostrarCategoriasDisponibles() {
+        System.out.println("\nCategorías disponibles:");
+        List<Categoria> categorias = gestor.obtenerCategorias();
+        int i = 1;
+        for (Categoria cat : categorias) {
+            System.out.println(i + ". " + cat.getNombre());
+            i++;
+        }
+    }
+
+    /**
+     * Permite al usuario seleccionar una categoría
+     */
+    private Categoria seleccionarCategoria() {
+        List<Categoria> categorias = gestor.obtenerCategorias();
+        System.out.print("Selecciona una categoría (número): ");
+        int opcion = obtenerOpcion() - 1;
+
+        if (opcion >= 0 && opcion < categorias.size()) {
+            return categorias.get(opcion);
+        } else {
+            System.out.println("✗ Opción no válida.");
+            return null;
+        }
+    }
+
+    /**
+     * Muestra las transacciones de una cuenta
+     */
+    private void verTransacciones() {
+        Cuenta cuenta = seleccionarCuenta();
+        if (cuenta == null) return;
+
+        List<Transaccion> transacciones = cuenta.getTransacciones();
+
+        if (transacciones.isEmpty()) {
+            System.out.println("\n✗ No hay transacciones en esta cuenta.");
+            return;
+        }
+
+        System.out.println("\n========== HISTORIAL DE TRANSACCIONES ==========");
+        System.out.println(String.format("%-30s %-10s %-15s %-20s", "Descripción", "Tipo", "Monto", "Categoría"));
+        System.out.println("=".repeat(75));
+
+        for (Transaccion t : transacciones) {
+            String tipo = t.getTipo() == Transaccion.TipoTransaccion.INGRESO ? "INGRESO" : "EGRESO";
+            String monto = String.format("%.2f", t.getMonto());
+            System.out.println(String.format("%-30s %-10s $%-14s %-20s", 
+                    t.getDescripcion(), tipo, monto, t.getCategoria().getNombre()));
+        }
+
+        System.out.println("=".repeat(75));
+        System.out.println("Saldo actual: $" + String.format("%.2f", cuenta.obtenerBalance()));
+    }
+
+    /**
+     * Muestra un reporte de gastos por categoría
+     */
+    private void verReporte() {
+        Cuenta cuenta = seleccionarCuenta();
+        if (cuenta == null) return;
+
+        ReporteFinanzas reporte = new ReporteFinanzas(cuenta);
+        reporte.mostrarReporte();
+    }
+
+    /**
+     * Obtiene una opción numérica del usuario
+     */
+    private int obtenerOpcion() {
+        try {
+            int opcion = Integer.parseInt(scanner.nextLine());
+            return opcion;
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
+    /**
+     * Obtiene un monto de dinero del usuario
+     */
+    private double obtenerMoneda() {
+        try {
+            double monto = Double.parseDouble(scanner.nextLine());
+            return monto;
+        } catch (NumberFormatException e) {
+            System.out.println("✗ Monto inválido. Intenta de nuevo.");
+            return obtenerMoneda();
+        }
+    }
+}

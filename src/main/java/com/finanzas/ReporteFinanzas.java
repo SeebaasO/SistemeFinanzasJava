@@ -1,0 +1,136 @@
+package com.finanzas;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.List;
+
+/**
+ * Clase que genera reportes de finanzas
+ */
+public class ReporteFinanzas {
+    private Cuenta cuenta;
+
+    /**
+     * Constructor del reporte de finanzas
+     */
+    public ReporteFinanzas(Cuenta cuenta) {
+        this.cuenta = cuenta;
+    }
+
+    /**
+     * Muestra el reporte completo
+     */
+    public void mostrarReporte() {
+        System.out.println("\n========== REPORTE DE FINANZAS ==========");
+        System.out.println("Cuenta: " + cuenta.getNumero());
+        System.out.println("Tipo: " + cuenta.getTipo());
+        System.out.println("Saldo actual: $" + String.format("%.2f", cuenta.getSaldo()));
+        System.out.println();
+        
+        mostrarResumenPorCategoria();
+        mostrarResumenPorTipo();
+    }
+
+    /**
+     * Muestra un resumen de gastos/ingresos por categoría
+     */
+    private void mostrarResumenPorCategoria() {
+        Map<String, Double> gastosPorCategoria = new HashMap<>();
+        Map<String, Double> ingresosPorCategoria = new HashMap<>();
+
+        for (Transaccion t : cuenta.getTransacciones()) {
+            String categoriaNombre = t.getCategoria().getNombre();
+            
+            if (t.getTipo() == Transaccion.TipoTransaccion.EGRESO) {
+                gastosPorCategoria.put(categoriaNombre, 
+                    gastosPorCategoria.getOrDefault(categoriaNombre, 0.0) + t.getMonto());
+            } else {
+                ingresosPorCategoria.put(categoriaNombre, 
+                    ingresosPorCategoria.getOrDefault(categoriaNombre, 0.0) + t.getMonto());
+            }
+        }
+
+        if (!ingresosPorCategoria.isEmpty()) {
+            System.out.println("--- INGRESOS POR CATEGORÍA ---");
+            double totalIngresos = 0;
+            for (Map.Entry<String, Double> entry : ingresosPorCategoria.entrySet()) {
+                System.out.println(String.format("%-25s: $%.2f", entry.getKey(), entry.getValue()));
+                totalIngresos += entry.getValue();
+            }
+            System.out.println(String.format("%-25s: $%.2f", "TOTAL INGRESOS", totalIngresos));
+        }
+
+        if (!gastosPorCategoria.isEmpty()) {
+            System.out.println("\n--- GASTOS POR CATEGORÍA ---");
+            double totalGastos = 0;
+            for (Map.Entry<String, Double> entry : gastosPorCategoria.entrySet()) {
+                System.out.println(String.format("%-25s: $%.2f", entry.getKey(), entry.getValue()));
+                totalGastos += entry.getValue();
+            }
+            System.out.println(String.format("%-25s: $%.2f", "TOTAL GASTOS", totalGastos));
+        }
+    }
+
+    /**
+     * Muestra un resumen de ingresos vs gastos
+     */
+    private void mostrarResumenPorTipo() {
+        double totalIngresos = 0;
+        double totalGastos = 0;
+
+        for (Transaccion t : cuenta.getTransacciones()) {
+            if (t.getTipo() == Transaccion.TipoTransaccion.INGRESO) {
+                totalIngresos += t.getMonto();
+            } else {
+                totalGastos += t.getMonto();
+            }
+        }
+
+        System.out.println("\n--- RESUMEN GENERAL ---");
+        System.out.println(String.format("Total de ingresos: $%.2f", totalIngresos));
+        System.out.println(String.format("Total de gastos:   $%.2f", totalGastos));
+        System.out.println(String.format("Diferencia:        $%.2f", totalIngresos - totalGastos));
+    }
+
+    /**
+     * Obtiene el total de gastos en una categoría específica
+     */
+    public double obtenerGastosEnCategoria(String nombreCategoria) {
+        return cuenta.getTransacciones().stream()
+                .filter(t -> t.getTipo() == Transaccion.TipoTransaccion.EGRESO &&
+                            t.getCategoria().getNombre().equalsIgnoreCase(nombreCategoria))
+                .mapToDouble(Transaccion::getMonto)
+                .sum();
+    }
+
+    /**
+     * Obtiene el total de ingresos en una categoría específica
+     */
+    public double obtenerIngresosEnCategoria(String nombreCategoria) {
+        return cuenta.getTransacciones().stream()
+                .filter(t -> t.getTipo() == Transaccion.TipoTransaccion.INGRESO &&
+                            t.getCategoria().getNombre().equalsIgnoreCase(nombreCategoria))
+                .mapToDouble(Transaccion::getMonto)
+                .sum();
+    }
+
+    /**
+     * Obtiene el total de gastos
+     */
+    public double obtenerTotalGastos() {
+        return cuenta.getTransacciones().stream()
+                .filter(t -> t.getTipo() == Transaccion.TipoTransaccion.EGRESO)
+                .mapToDouble(Transaccion::getMonto)
+                .sum();
+    }
+
+    /**
+     * Obtiene el total de ingresos
+     */
+    public double obtenerTotalIngresos() {
+        return cuenta.getTransacciones().stream()
+                .filter(t -> t.getTipo() == Transaccion.TipoTransaccion.INGRESO)
+                .mapToDouble(Transaccion::getMonto)
+                .sum();
+    }
+}
