@@ -36,6 +36,15 @@ public class ReporteFinanzas {
         System.out.println(String.format("Diferencia: $%.2f", ingresosSemana - gastosSemana));
         System.out.println();
 
+        // Totales del mes actual
+        double ingresosMes = obtenerTotalIngresosMensual();
+        double gastosMes = obtenerTotalGastosMensual();
+        System.out.println("--- TOTAL MENSUAL (mes actual) ---");
+        System.out.println(String.format("Ingresos: $%.2f", ingresosMes));
+        System.out.println(String.format("Gastos:   $%.2f", gastosMes));
+        System.out.println(String.format("Diferencia: $%.2f", ingresosMes - gastosMes));
+        System.out.println();
+
         mostrarResumenPorCategoria();
         mostrarResumenPorTipo();
     }
@@ -166,4 +175,36 @@ public class ReporteFinanzas {
             .mapToDouble(Transaccion::getMonto)
             .sum();
         }
+
+            /**
+             * Obtiene el total de gastos del mes actual
+             */
+            public double obtenerTotalGastosMensual() {
+            LocalDateTime ahora = LocalDateTime.now();
+            int mes = ahora.getMonthValue();
+            int anio = ahora.getYear();
+            return cuenta.getTransacciones().stream()
+                .filter(t -> t.getFecha() != null &&
+                    t.getFecha().getMonthValue() == mes &&
+                    t.getFecha().getYear() == anio &&
+                    t.getTipo() == Transaccion.TipoTransaccion.EGRESO)
+                .mapToDouble(Transaccion::getMonto)
+                .sum();
+            }
+
+            /**
+             * Obtiene el total de ingresos del mes actual
+             */
+            public double obtenerTotalIngresosMensual() {
+            LocalDateTime ahora = LocalDateTime.now();
+            int mes = ahora.getMonthValue();
+            int anio = ahora.getYear();
+            return cuenta.getTransacciones().stream()
+                .filter(t -> t.getFecha() != null &&
+                    t.getFecha().getMonthValue() == mes &&
+                    t.getFecha().getYear() == anio &&
+                    t.getTipo() == Transaccion.TipoTransaccion.INGRESO)
+                .mapToDouble(Transaccion::getMonto)
+                .sum();
+            }
 }
