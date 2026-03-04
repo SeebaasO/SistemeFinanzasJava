@@ -8,6 +8,7 @@ import java.util.List;
  */
 public class InterfazConsola {
     private GestorFinanzas gestor;
+    private GestorIngresos gestorIngresos;
     private Scanner scanner;
     private Usuario usuarioActual;
 
@@ -16,6 +17,7 @@ public class InterfazConsola {
      */
     public InterfazConsola(GestorFinanzas gestor) {
         this.gestor = gestor;
+        this.gestorIngresos = new GestorIngresos();
         this.scanner = new Scanner(System.in);
         this.usuarioActual = null;
     }
@@ -129,6 +131,9 @@ public class InterfazConsola {
                     verReporte();
                     break;
                 case 7:
+                    gestionarIngresos();
+                    break;
+                case 8:
                     this.usuarioActual = null;
                     salir = true;
                     System.out.println("Sesión cerrada.");
@@ -150,7 +155,8 @@ public class InterfazConsola {
         System.out.println("4. Ingresar ingreso");
         System.out.println("5. Ver transacciones");
         System.out.println("6. Ver reporte de gastos");
-        System.out.println("7. Cerrar sesión");
+        System.out.println("7. Gestionar ingresos (Advanced)");
+        System.out.println("8. Cerrar sesión");
         System.out.print("Selecciona una opción: ");
     }
 
@@ -350,6 +356,13 @@ public class InterfazConsola {
 
         ReporteFinanzas reporte = new ReporteFinanzas(cuenta);
         reporte.mostrarReporte();
+    }
+    /**
+     * Abre la interfaz avanzada de gestión de ingresos
+     */
+    private void gestionarIngresos() {
+        InterfazIngresos interfazIngresos = new InterfazIngresos(this.gestorIngresos);
+        interfazIngresos.mostrarMenuIngresos(this.usuarioActual);
     }
 
     /**
