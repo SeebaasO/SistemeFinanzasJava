@@ -3,6 +3,7 @@ package com.finanzas;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.List;
+import java.time.LocalDateTime;
 
 /**
  * Clase que genera reportes de finanzas
@@ -26,7 +27,15 @@ public class ReporteFinanzas {
         System.out.println("Tipo: " + cuenta.getTipo());
         System.out.println("Saldo actual: $" + String.format("%.2f", cuenta.getSaldo()));
         System.out.println();
-        
+        // Totales de la última semana (7 días)
+        double ingresosSemana = obtenerTotalIngresosSemanal();
+        double gastosSemana = obtenerTotalGastosSemanal();
+        System.out.println("--- TOTAL SEMANAL (últimos 7 días) ---");
+        System.out.println(String.format("Ingresos: $%.2f", ingresosSemana));
+        System.out.println(String.format("Gastos:   $%.2f", gastosSemana));
+        System.out.println(String.format("Diferencia: $%.2f", ingresosSemana - gastosSemana));
+        System.out.println();
+
         mostrarResumenPorCategoria();
         mostrarResumenPorTipo();
     }
@@ -124,6 +133,18 @@ public class ReporteFinanzas {
                 .sum();
     }
 
+        /**
+         * Obtiene el total de gastos en los últimos 7 días
+         */
+        public double obtenerTotalGastosSemanal() {
+        LocalDateTime desde = LocalDateTime.now().minusDays(7);
+        return cuenta.getTransacciones().stream()
+            .filter(t -> t.getFecha() != null && t.getFecha().isAfter(desde) &&
+                t.getTipo() == Transaccion.TipoTransaccion.EGRESO)
+            .mapToDouble(Transaccion::getMonto)
+            .sum();
+        }
+
     /**
      * Obtiene el total de ingresos
      */
@@ -133,4 +154,16 @@ public class ReporteFinanzas {
                 .mapToDouble(Transaccion::getMonto)
                 .sum();
     }
+
+        /**
+         * Obtiene el total de ingresos en los últimos 7 días
+         */
+        public double obtenerTotalIngresosSemanal() {
+        LocalDateTime desde = LocalDateTime.now().minusDays(7);
+        return cuenta.getTransacciones().stream()
+            .filter(t -> t.getFecha() != null && t.getFecha().isAfter(desde) &&
+                t.getTipo() == Transaccion.TipoTransaccion.INGRESO)
+            .mapToDouble(Transaccion::getMonto)
+            .sum();
+        }
 }
