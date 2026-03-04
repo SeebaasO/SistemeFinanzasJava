@@ -10,6 +10,7 @@ public class InterfazConsola {
     private GestorFinanzas gestor;
     private GestorIngresos gestorIngresos;
     private GestorPasivos gestorPasivos;
+    private GestorActivos gestorActivos;
     private Scanner scanner;
     private Usuario usuarioActual;
 
@@ -20,6 +21,7 @@ public class InterfazConsola {
         this.gestor = gestor;
         this.gestorIngresos = new GestorIngresos();
         this.gestorPasivos = new GestorPasivos();
+        this.gestorActivos = new GestorActivos();
         this.scanner = new Scanner(System.in);
         this.usuarioActual = null;
     }
@@ -139,6 +141,9 @@ public class InterfazConsola {
                     gestionarPasivos();
                     break;
                 case 9:
+                    gestionarActivos();
+                    break;
+                case 10:
                     this.usuarioActual = null;
                     salir = true;
                     System.out.println("Sesión cerrada.");
@@ -162,7 +167,8 @@ public class InterfazConsola {
         System.out.println("6. Ver reporte de gastos");
         System.out.println("7. Gestionar ingresos (Advanced)");
         System.out.println("8. Gestionar pasivos (Deudas)");
-        System.out.println("9. Cerrar sesión");
+        System.out.println("9. Gestionar activos (Bienes)");
+        System.out.println("10. Cerrar sesión");
         System.out.print("Selecciona una opción: ");
     }
 
@@ -401,6 +407,97 @@ public class InterfazConsola {
                     System.out.println("✗ Opción no válida.");
             }
         }
+    }
+
+    /**
+     * Gestiona los activos (bienes) del usuario
+     */
+    private void gestionarActivos() {
+        boolean salir = false;
+        while (!salir) {
+            System.out.println("\n========== GESTIONAR ACTIVOS ==========");
+            System.out.println("1. Registrar nuevo activo");
+            System.out.println("2. Ver activos disponibles");
+            System.out.println("3. Vender activo (marcar como vendido)");
+            System.out.println("4. Ver total valor de activos");
+            System.out.println("5. Volver al menú anterior");
+            System.out.print("Selecciona una opción: ");
+
+            int opcion = obtenerOpcion();
+
+            switch (opcion) {
+                case 1:
+                    registrarActivo();
+                    break;
+                case 2:
+                    verActivosDisponibles();
+                    break;
+                case 3:
+                    venderActivo();
+                    break;
+                case 4:
+                    verTotalActivos();
+                    break;
+                case 5:
+                    salir = true;
+                    System.out.println("Volviendo al menú anterior...");
+                    break;
+                default:
+                    System.out.println("✗ Opción no válida.");
+            }
+        }
+    }
+
+    private void registrarActivo() {
+        System.out.println("\n========== REGISTRAR ACTIVO ==========");
+        System.out.print("Nombre del activo (ej: Auto, Laptop): ");
+        String nombre = scanner.nextLine();
+
+        System.out.print("Valor del activo: $");
+        double valor = obtenerMoneda();
+
+        try {
+            Activo a = this.gestorActivos.registrarActivo(nombre, valor);
+            System.out.println("\n✓ Activo registrado: ID " + a.getId());
+        } catch (IllegalArgumentException e) {
+            System.out.println("\n✗ Error: " + e.getMessage());
+        }
+    }
+
+    private void verActivosDisponibles() {
+        List<Activo> activos = this.gestorActivos.obtenerActivosDisponibles();
+
+        if (activos.isEmpty()) {
+            System.out.println("\n✓ No hay activos registrados o todos están vendidos.");
+            return;
+        }
+
+        System.out.println("\n========== ACTIVOS DISPONIBLES ==========");
+        for (Activo a : activos) {
+            System.out.println(a.toString());
+        }
+    }
+
+    private void venderActivo() {
+        List<Activo> activos = this.gestorActivos.obtenerActivosDisponibles();
+        if (activos.isEmpty()) {
+            System.out.println("\n✓ No hay activos para vender.");
+            return;
+        }
+
+        System.out.print("Ingresa el ID del activo a vender: ");
+        int id = obtenerOpcion();
+        this.gestorActivos.venderActivo(id);
+        System.out.println("✓ Activo marcado como vendido.");
+    }
+
+    private void verTotalActivos() {
+        double total = this.gestorActivos.obtenerValorTotal();
+        int cantidad = this.gestorActivos.cantidadActivos();
+
+        System.out.println("\n========== RESUMEN ACTIVOS ==========");
+        System.out.println("Activos disponibles: " + cantidad);
+        System.out.println("Valor total: $" + String.format("%.2f", total));
     }
 
     /**
