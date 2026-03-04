@@ -9,6 +9,7 @@ import java.util.List;
 public class InterfazConsola {
     private GestorFinanzas gestor;
     private GestorIngresos gestorIngresos;
+    private GestorPasivos gestorPasivos;
     private Scanner scanner;
     private Usuario usuarioActual;
 
@@ -18,6 +19,7 @@ public class InterfazConsola {
     public InterfazConsola(GestorFinanzas gestor) {
         this.gestor = gestor;
         this.gestorIngresos = new GestorIngresos();
+        this.gestorPasivos = new GestorPasivos();
         this.scanner = new Scanner(System.in);
         this.usuarioActual = null;
     }
@@ -134,6 +136,9 @@ public class InterfazConsola {
                     gestionarIngresos();
                     break;
                 case 8:
+                    gestionarPasivos();
+                    break;
+                case 9:
                     this.usuarioActual = null;
                     salir = true;
                     System.out.println("Sesión cerrada.");
@@ -156,7 +161,8 @@ public class InterfazConsola {
         System.out.println("5. Ver transacciones");
         System.out.println("6. Ver reporte de gastos");
         System.out.println("7. Gestionar ingresos (Advanced)");
-        System.out.println("8. Cerrar sesión");
+        System.out.println("8. Gestionar pasivos (Deudas)");
+        System.out.println("9. Cerrar sesión");
         System.out.print("Selecciona una opción: ");
     }
 
@@ -357,6 +363,122 @@ public class InterfazConsola {
         ReporteFinanzas reporte = new ReporteFinanzas(cuenta);
         reporte.mostrarReporte();
     }
+
+    /**
+     * Gestiona los pasivos (deudas) del usuario
+     */
+    private void gestionarPasivos() {
+        boolean salir = false;
+        while (!salir) {
+            System.out.println("\n========== GESTIONAR PASIVOS ==========");
+            System.out.println("1. Registrar nueva deuda");
+            System.out.println("2. Ver deudas pendientes");
+            System.out.println("3. Marcar deuda como pagada");
+            System.out.println("4. Ver total de deudas");
+            System.out.println("5. Volver al menú anterior");
+            System.out.print("Selecciona una opción: ");
+
+            int opcion = obtenerOpcion();
+
+            switch (opcion) {
+                case 1:
+                    registrarPasivo();
+                    break;
+                case 2:
+                    verPasivosPendientes();
+                    break;
+                case 3:
+                    pagarPasivo();
+                    break;
+                case 4:
+                    verTotalPasivos();
+                    break;
+                case 5:
+                    salir = true;
+                    System.out.println("Volviendo al menú anterior...");
+                    break;
+                default:
+                    System.out.println("✗ Opción no válida.");
+            }
+        }
+    }
+
+    /**
+     * Registra un nuevo pasivo (deuda)
+     */
+    private void registrarPasivo() {
+        System.out.println("\n========== REGISTRAR DEUDA ==========");
+        System.out.print("Descripción (ej: Préstamo, Tarjeta de crédito): ");
+        String descripcion = scanner.nextLine();
+
+        System.out.print("Acreedor (ej: Banco XYZ): ");
+        String acreedor = scanner.nextLine();
+
+        System.out.print("Monto adeudado: $");
+        double monto = obtenerMoneda();
+
+        try {
+            Pasivo pasivo = this.gestorPasivos.registrarPasivo(descripcion, monto, acreedor);
+            System.out.println("\n✓ Deuda registrada exitosamente");
+            System.out.println("ID: " + pasivo.getId());
+        } catch (IllegalArgumentException e) {
+            System.out.println("\n✗ Error: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Muestra todos los pasivos pendientes
+     */
+    private void verPasivosPendientes() {
+        List<Pasivo> pasivos = this.gestorPasivos.obtenerPasivosPendientes();
+
+        if (pasivos.isEmpty()) {
+            System.out.println("\n✓ ¡No tienes deudas pendientes!");
+            return;
+        }
+
+        System.out.println("\n========== DEUDAS PENDIENTES ==========");
+        int i = 1;
+        for (Pasivo pasivo : pasivos) {
+            System.out.println("\n" + i + ". " + pasivo.getDescripcion());
+            System.out.println("   Acreedor: " + pasivo.getAcreedor());
+            System.out.println("   Monto: $" + String.format("%.2f", pasivo.getMonto()));
+            System.out.println("   ID: " + pasivo.getId());
+            i++;
+        }
+    }
+
+    /**
+     * Marca un pasivo como pagado
+     */
+    private void pagarPasivo() {
+        List<Pasivo> pasivos = this.gestorPasivos.obtenerPasivosPendientes();
+
+        if (pasivos.isEmpty()) {
+            System.out.println("\n✓ No hay deudas pendientes para pagar.");
+            return;
+        }
+
+        System.out.println("\n========== PAGAR DEUDA ==========");
+        System.out.print("Ingresa el ID de la deuda a marcar como pagada: ");
+        int id = obtenerOpcion();
+
+        this.gestorPasivos.pagarPasivo(id);
+        System.out.println("✓ Deuda marcada como pagada.");
+    }
+
+    /**
+     * Muestra el total de deudas pendientes
+     */
+    private void verTotalPasivos() {
+        double total = this.gestorPasivos.obtenerTotalPasivos();
+        int cantidad = this.gestorPasivos.obtenerCantidadPasivos();
+
+        System.out.println("\n========== RESUMEN DE DEUDAS ==========");
+        System.out.println("Deudas pendientes: " + cantidad);
+        System.out.println("Total adeudado: $" + String.format("%.2f", total));
+    }
+
     /**
      * Abre la interfaz avanzada de gestión de ingresos
      */
